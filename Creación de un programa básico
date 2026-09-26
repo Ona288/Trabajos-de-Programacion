@@ -1,0 +1,28 @@
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        string nombre;
+        string apellido;
+        int edad;
+        double altura;
+        Console.Write("Ingrese su nombre: ");
+        nombre = Console.ReadLine();
+        Console.Write("Ingrese su apellido: ");
+        apellido = Console.ReadLine();
+        Console.Write("Ingrese su edad: ");
+        edad = Convert.ToInt32(Console.ReadLine());
+        Console.Write("Ingrese su altura: ");
+        altura = Convert.ToDouble(Console.ReadLine());
+        Console.WriteLine("Nombre: " + nombre);
+        Console.WriteLine("Apellido: " + apellido);
+        Console.WriteLine("Edad: " + edad + " anos");
+        Console.WriteLine("Altura: " + altura + " metros");
+
+        Console.WriteLine("\nHola, mi nombre es " + nombre + " " + apellido +
+                          ", tengo " + edad + " anos y mido " +
+                          altura + " metros.");
+    }
+}
