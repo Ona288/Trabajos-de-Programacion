@@ -1,0 +1,192 @@
+using System;
+using Spectre.Console;
+
+class Program
+{
+    static void Main()
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+        AnsiConsole.Write(
+            new FigletText("PRESTAMOS")
+                .Centered()
+                .Color(Color.Cyan1));
+
+        AnsiConsole.MarkupLine(
+            "[bold yellow]Calculadora de amortización de préstamos[/]\n");
+
+        // 1. Solicitar los datos del préstamo
+        decimal monto;
+        decimal tasaAnual;
+        int plazo;
+
+        do
+        {
+            monto = AnsiConsole.Ask<decimal>(
+                "[green]Ingrese el monto del préstamo:[/] ");
+
+            if (monto <= 0)
+                AnsiConsole.MarkupLine(
+                    "[red]El monto debe ser mayor que cero.[/]");
+        }
+        while (monto <= 0);
+
+        do
+        {
+            tasaAnual = AnsiConsole.Ask<decimal>(
+                "[green]Ingrese la tasa de interés anual (%):[/] ");
+
+            if (tasaAnual < 0)
+                AnsiConsole.MarkupLine(
+                    "[red]La tasa no puede ser negativa.[/]");
+        }
+        while (tasaAnual < 0);
+
+        do
+        {
+            plazo = AnsiConsole.Ask<int>(
+                "[green]Ingrese el plazo en meses:[/] ");
+
+            if (plazo <= 0)
+                AnsiConsole.MarkupLine(
+                    "[red]El plazo debe ser mayor que cero.[/]");
+        }
+        while (plazo <= 0);
+
+        // 2. Calcular la tasa de interés mensual
+        decimal tasaMensual = tasaAnual / 100m / 12m;
+
+        // 3. Calcular la cuota fija mensual
+        decimal cuota;
+
+        if (tasaMensual == 0)
+        {
+            cuota = monto / plazo;
+        }
+        else
+        {
+            double i = (double)tasaMensual;
+            double m = (double)monto;
+
+            cuota = (decimal)(
+                m * i / (1 - Math.Pow(1 + i, -plazo)));
+        }
+
+        // 4. Mostrar el resumen del préstamo
+        var resumen = new Table()
+            .Border(TableBorder.Rounded)
+            .BorderColor(Color.Cyan1);
+
+        resumen.AddColumn("Concepto");
+        resumen.AddColumn("Valor");
+
+        resumen.AddRow("Monto del préstamo",
+            monto.ToString("N2"));
+
+        resumen.AddRow("Tasa anual",
+            $"{tasaAnual:N2}%");
+
+        resumen.AddRow("Tasa mensual",
+            $"{tasaMensual * 100m:N4}%");
+
+        resumen.AddRow("Plazo",
+            $"{plazo} meses");
+
+        resumen.AddRow("Cuota fija mensual",
+            cuota.ToString("N2"));
+
+        AnsiConsole.Write(resumen);
+
+        // 5. Generar la tabla de amortización
+        var tabla = new Table()
+            .Border(TableBorder.Rounded)
+            .BorderColor(Color.Blue);
+
+        tabla.Title("[bold cyan]TABLA DE AMORTIZACIÓN[/]");
+
+        tabla.AddColumn("N.º");
+        tabla.AddColumn("Pago de cuota");
+        tabla.AddColumn("Interés");
+        tabla.AddColumn("Abono a capital");
+        tabla.AddColumn("Saldo pendiente");
+
+        decimal saldo = monto;
+        decimal totalIntereses = 0m;
+        decimal totalPagado = 0m;
+
+        for (int mes = 1; mes <= plazo; mes++)
+        {
+            // Interés correspondiente al saldo pendiente
+            decimal interes = Math.Round(
+                saldo * tasaMensual, 2,
+                MidpointRounding.AwayFromZero);
+
+            // En la última cuota se ajusta el pago
+            // para evitar un saldo residual por redondeo.
+            decimal abonoCapital;
+            decimal pago;
+
+            if (mes == plazo)
+            {
+                abonoCapital = saldo;
+                pago = abonoCapital + interes;
+            }
+            else
+            {
+                pago = Math.Round(
+                    cuota, 2,
+                    MidpointRounding.AwayFromZero);
+
+                abonoCapital = pago - interes;
+
+                if (abonoCapital > saldo)
+                {
+                    abonoCapital = saldo;
+                    pago = abonoCapital + interes;
+                }
+            }
+
+            saldo = Math.Round(
+                saldo - abonoCapital, 2,
+                MidpointRounding.AwayFromZero);
+
+            if (saldo < 0.01m)
+                saldo = 0m;
+
+            totalIntereses += interes;
+            totalPagado += pago;
+
+            tabla.AddRow(
+                mes.ToString(),
+                pago.ToString("N2"),
+                interes.ToString("N2"),
+                abonoCapital.ToString("N2"),
+                saldo.ToString("N2")
+            );
+        }
+
+        AnsiConsole.Write(tabla);
+
+        // 6. Mostrar los totales
+        var totales = new Table()
+            .Border(TableBorder.Rounded)
+            .AddColumn("Resumen final")
+            .AddColumn("Monto");
+
+        totales.AddRow("Total pagado",
+            totalPagado.ToString("N2"));
+
+        totales.AddRow("Total de intereses",
+            totalIntereses.ToString("N2"));
+
+        AnsiConsole.Write(totales);
+
+        AnsiConsole.MarkupLine(
+            "\n[bold green]¡Cálculo completado correctamente![/]");
+
+        AnsiConsole.MarkupLine(
+            "[grey]Presione cualquier tecla para salir...[/]");
+
+        Console.ReadKey();
+    }
+}
