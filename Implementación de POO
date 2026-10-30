@@ -1,0 +1,171 @@
+using Spectre.Console;
+using PapoloVeterinaria.Models;
+using PapoloVeterinaria.Services;
+
+MascotaService servicio = new();
+
+bool ejecutando = true;
+
+while (ejecutando)
+{
+    AnsiConsole.Clear();
+
+    AnsiConsole.Write(
+        new FigletText("PapoloVeterinaria")
+            .Centered()
+            .Color(Color.Green));
+
+    AnsiConsole.MarkupLine("[bold green]Sistema de Gestión Veterinaria[/]");
+    AnsiConsole.WriteLine();
+
+    string opcion = AnsiConsole.Prompt(
+        new SelectionPrompt<string>()
+            .Title("[yellow]Seleccione una opción:[/]")
+            .PageSize(8)
+            .HighlightStyle(new Style(Color.Green))
+            .AddChoices(
+                "Registrar mascota",
+                "Listar mascotas",
+                "Eliminar mascota",
+                "Salir"));
+
+    switch (opcion)
+    {
+        case "Registrar mascota":
+            RegistrarMascota();
+            break;
+
+        case "Listar mascotas":
+            ListarMascotas();
+            break;
+
+        case "Eliminar mascota":
+            EliminarMascota();
+            break;
+
+        case "Salir":
+            ejecutando = false;
+            AnsiConsole.MarkupLine("[green]Gracias por utilizar PapoloVeterinaria. ¡Hasta pronto![/]");
+            break;
+    }
+
+    if (ejecutando)
+    {
+        AnsiConsole.WriteLine();
+        AnsiConsole.MarkupLine("[grey]Presione una tecla para volver al menú...[/]");
+        Console.ReadKey(true);
+    }
+}
+
+void RegistrarMascota()
+{
+    AnsiConsole.Clear();
+    AnsiConsole.Write(new Rule("[green]REGISTRAR MASCOTA[/]").RuleStyle("green"));
+
+    string nombre = LeerTexto("Nombre de la mascota");
+    string especie = LeerTexto("Especie (Perro, Gato, Ave, etc.)");
+    string raza = LeerTexto("Raza");
+    int edad = LeerEntero("Edad en años", 0);
+    string propietario = LeerTexto("Nombre del propietario");
+    string telefono = LeerTexto("Teléfono del propietario");
+
+    Mascota nueva = servicio.RegistrarMascota(
+        nombre, especie, raza, edad, propietario, telefono);
+
+    AnsiConsole.WriteLine();
+    AnsiConsole.MarkupLine(
+        $"[bold green]¡Mascota registrada correctamente![/] ID asignado: [yellow]{nueva.Id}[/]");
+}
+
+void ListarMascotas()
+{
+    AnsiConsole.Clear();
+    AnsiConsole.Write(new Rule("[green]MASCOTAS REGISTRADAS[/]").RuleStyle("green"));
+
+    List<Mascota> mascotas = servicio.ObtenerMascotas();
+
+    if (mascotas.Count == 0)
+    {
+        AnsiConsole.MarkupLine("[yellow]Todavía no hay mascotas registradas.[/]");
+        return;
+    }
+
+    var tabla = new Table()
+        .Border(TableBorder.Rounded)
+        .BorderColor(Color.Green)
+        .Title("[bold green]Listado de mascotas[/]");
+
+    tabla.AddColumn("ID");
+    tabla.AddColumn("Nombre");
+    tabla.AddColumn("Especie");
+    tabla.AddColumn("Raza");
+    tabla.AddColumn("Edad");
+    tabla.AddColumn("Propietario");
+    tabla.AddColumn("Teléfono");
+
+    foreach (Mascota mascota in mascotas)
+    {
+        tabla.AddRow(
+            mascota.Id.ToString(),
+            Escape(mascota.Nombre),
+            Escape(mascota.Especie),
+            Escape(mascota.Raza),
+            mascota.Edad.ToString(),
+            Escape(mascota.NombrePropietario),
+            Escape(mascota.Telefono));
+    }
+
+    AnsiConsole.Write(tabla);
+}
+
+void EliminarMascota()
+{
+    AnsiConsole.Clear();
+    AnsiConsole.Write(new Rule("[red]ELIMINAR MASCOTA[/]").RuleStyle("red"));
+
+    List<Mascota> mascotas = servicio.ObtenerMascotas();
+
+    if (mascotas.Count == 0)
+    {
+        AnsiConsole.MarkupLine("[yellow]No hay mascotas para eliminar.[/]");
+        return;
+    }
+
+    ListarMascotas();
+    AnsiConsole.WriteLine();
+
+    int id = LeerEntero("Ingrese el ID de la mascota que desea eliminar", 1);
+
+    if (servicio.EliminarMascota(id))
+    {
+        AnsiConsole.MarkupLine("[green]La mascota fue eliminada correctamente.[/]");
+    }
+    else
+    {
+        AnsiConsole.MarkupLine("[red]No existe una mascota con ese ID.[/]");
+    }
+}
+
+string LeerTexto(string etiqueta)
+{
+    return AnsiConsole.Prompt(
+        new TextPrompt<string>($"[cyan]{etiqueta}:[/]")
+            .PromptStyle("white")
+            .Validate(valor =>
+                !string.IsNullOrWhiteSpace(valor)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Error("[red]Este campo no puede quedar vacío.[/]")));
+}
+
+int LeerEntero(string etiqueta, int minimo)
+{
+    return AnsiConsole.Prompt(
+        new TextPrompt<int>($"[cyan]{etiqueta}:[/]")
+            .PromptStyle("white")
+            .Validate(valor =>
+                valor >= minimo
+                    ? ValidationResult.Success()
+                    : ValidationResult.Error($"[red]Ingrese un número igual o mayor que {minimo}.[/]")));
+}
+
+string Escape(string valor) => Markup.Escape(valor);
